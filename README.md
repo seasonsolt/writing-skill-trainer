@@ -127,7 +127,18 @@ Everything is in the repo: [all 30 drafts, the judges' verdicts, prompts and scr
 5. **Improve.** One change per round, kept only if it does not lose overall.
 6. **Calibrate.** You read two or three anonymous pairs, to check the judges agree with you.
 
-A full run starts about 17–22 sub-agents.
+A full Ego run starts about 17–22 sub-agents; a Super-Ego human-gradient run needs only 5–9 sub-agents plus 2 minutes per round of your own blind picks.
+
+## What's new in v2: Super-Ego Mode
+
+Training only on your past articles hits an **Ego ceiling** — the closer it sounds like your old writing, the more faithfully it also repeats your old habits.
+
+v2 adds **`Super-Ego Mode`** (`mode: ego | super-ego`) on top of the validated Ego base:
+
+- **Three-layer style profile** (`Spine > Anti-Ego > Aspirational Delta`): keep your non-negotiable voice and judgment (**Spine**, 3–4 rules + negative space), cut 1–3 recurring old habits you explicitly choose to drop (**Anti-Ego**, pure subtraction), and graft only 1–2 targeted high-craft moves (**Aspirational Delta**, each with an alienation warning and a fallback to Spine), plus an optional `Ego <-> Super-Ego` flavor dial.
+- **Hard lean budget**: generated `references/style-profile.md` is capped at **≤ 8 core mechanisms and ≤ 120 lines** so the model never turns stiff from checklist overload, with `evals/evaluation-rubric.md` isolated from the writer.
+- **Dual-axis blind evolution & `prune`**: freeze your validated `v0_ego` as the baseline. Automated `precheck.py` (now preserving normal `---` section breaks in the body) and a lightweight guardrail block hard failures; you spend 2 minutes on blind X/Y pairs answering **"which sounds more like me?"** and **"which reads better?"**, plus a 1-line note driving the next edit or rule `prune`.
+- **Everyday red-pen diff flywheel**: feed pairs of `(skill draft, your final published edit)` directly into evolution mode — cuts become `Anti-Ego`, sharper rewrites become `Aspirational Delta`.
 
 ## Install
 

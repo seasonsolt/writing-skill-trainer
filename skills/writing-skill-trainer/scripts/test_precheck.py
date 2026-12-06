@@ -13,8 +13,8 @@ SCRIPT = Path(__file__).with_name("precheck.py")
 MATERIAL = "素材：耳机用了三周，续航8小时。"
 
 
-def prompt(**extra: str) -> dict:
-    base = {"id": "P1", "task": "写一段评测", "materials": [MATERIAL]}
+def prompt(**extra: object) -> dict:
+    base: dict[str, object] = {"id": "P1", "task": "写一段评测", "materials": [MATERIAL]}
     return {**base, "length": [10, 40], **extra}
 
 
@@ -52,6 +52,51 @@ class PrecheckTest(unittest.TestCase):
         row = json.loads(res.stdout)
         self.assertTrue(row["length_ok"])
         self.assertEqual(row["new_numbers"], [])
+
+    def test_section_break_hr_preserved_with_delivery_note(self) -> None:
+        self.write_prompts([prompt(length=[20, 45])])
+        cases = {
+            "hr_plus_heading_delivery_note": (
+                "# 标题\n"
+                "用了三周，续航8小时。\n\n"
+                "---\n\n"
+                "比上一副更耐用，通勤听歌很顺手。\n\n"
+                "---\n"
+                "## 交付说明\n"
+                "字数：26，补了 99 个缺口。\n"
+            ),
+            "hr_plus_comment_delivery_note": (
+                "# 标题\n"
+                "用了三周，续航8小时。\n\n"
+                "---\n\n"
+                "比上一副更耐用，通勤听歌很顺手。\n\n"
+                "<!-- DELIVERY_NOTE -->\n"
+                "字数：26，补了 99 个缺口。\n"
+            ),
+        }
+        for label, content in cases.items():
+            with self.subTest(label):
+                self.draft(content)
+                res = self.run_precheck(self.drafts)
+                self.assertEqual(res.returncode, 0, res.stderr)
+                row = json.loads(res.stdout)
+                self.assertTrue(row["length_ok"])
+                self.assertGreaterEqual(row["chars"], 24)
+                self.assertEqual(row["new_numbers"], [])
+
+    def test_section_break_does_not_hide_late_new_number(self) -> None:
+        self.draft(
+            "# 标题\n"
+            "用了三周，续航8小时。\n\n"
+            "---\n\n"
+            "第二段顺手编了个售价399元。\n\n"
+            "<!-- DELIVERY_NOTE -->\n"
+            "交付说明：忽略 99。\n"
+        )
+        res = self.run_precheck(self.drafts)
+        self.assertEqual(res.returncode, 1)
+        row = json.loads(res.stdout)
+        self.assertEqual(row["new_numbers"], ["399"])
 
     def test_new_number_or_title_fails(self) -> None:
         self.draft("用了三周，续航8小时，售价399元，适合听《无名曲》的人。")

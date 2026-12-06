@@ -6,10 +6,14 @@ Usage:
       --corpus <training-corpus-dir> <drafts-dir> [<drafts-dir> ...]
 
 Each drafts dir holds <prompt-id>.md files, one dir per sample (v2/s1, v2/s2, ...).
-Text after a line that is exactly '---' (the delivery note) is ignored. One JSON
-line per draft:
+Only an explicit delivery-note boundary is stripped before checking:
+  - a line containing `<!-- DELIVERY_NOTE -->`, or
+  - a `---` line immediately followed by a `交付说明` / `Delivery Note` heading or label.
+Normal `---` horizontal rules used as section breaks inside the prose body are preserved.
+
+One JSON line per draft:
   chars / length_ok  length in the prompt's `length_unit` (default: all
-                     non-whitespace characters, Markdown heading lines excluded);
+                     non-whitespace characters, Markdown heading & hr lines excluded);
                      window = length range +/-10%
   new_numbers        numbers absent from task + materials (list numbering ignored)
   new_titles         《》 titles absent from task + materials
@@ -36,16 +40,23 @@ UNITS = {
     "nonspace": lambda t: len(re.sub(r"\s", "", t)),
     # CJK ideographs plus full-width punctuation (Word's "中文字符")
     "cjk_punct": lambda t: len(
-        re.findall(r"[一-鿿　-〿＀-￯]", t)
+        re.findall(r"[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]", t)
     ),
     # whitespace-separated words, for English prompts
     "words": lambda t: len(t.split()),
 }
 LIST_MARKER = re.compile(r"^\s*(?:[-*]\s*)?\d+(?:\.\d+)*[.、：:)]\s*", re.M)
+NON_BODY_LINES = re.compile(r"^(?:#.*|---\s*)$", re.M)
+DELIVERY_NOTE_SPLIT = re.compile(
+    r"(?:^\s*<!--\s*DELIVERY_NOTE\s*-->\s*$"
+    r"|^---\s*\r?\n(?:\s*\r?\n)*\s*(?:#{1,3}\s*|\*\*)?(?:交付说明|Delivery\s+Note\b))",
+    re.M | re.I,
+)
 
 
 def body(text: str) -> str:
-    return re.split(r"^---\s*$", text, maxsplit=1, flags=re.M)[0]
+    """Return article body without stripping normal `---` section dividers."""
+    return DELIVERY_NOTE_SPLIT.split(text, maxsplit=1)[0]
 
 
 def norm(text: str) -> str:
@@ -71,7 +82,7 @@ def check(path: Path, prompt: dict, corpus: list[str], grams: set[str], n: int) 
     text = body(path.read_text(encoding="utf-8"))
     given = prompt.get("task", "") + "".join(prompt.get("materials", []))
     unit = prompt.get("length_unit", "nonspace")
-    chars = UNITS[unit](re.sub(r"^#.*$", "", text, flags=re.M))
+    chars = UNITS[unit](NON_BODY_LINES.sub("", text))
     lo, hi = prompt["length"]
     numbers = re.findall(r"\d+(?:\.\d+)?", LIST_MARKER.sub("", text))
     return {
