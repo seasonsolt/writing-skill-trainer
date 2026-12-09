@@ -139,6 +139,7 @@ v2 adds **`Super-Ego Mode`** (`mode: ego | super-ego`) on top of the validated E
 - **Hard lean budget**: generated `references/style-profile.md` is capped at **≤ 8 core mechanisms and ≤ 120 lines** so the model never turns stiff from checklist overload, with `evals/evaluation-rubric.md` isolated from the writer.
 - **Dual-axis blind evolution & `prune`**: freeze your validated `v0_ego` as the baseline. Automated `precheck.py` (now preserving normal `---` section breaks in the body) and a lightweight guardrail block hard failures; you spend 2 minutes on blind X/Y pairs answering **"which sounds more like me?"** and **"which reads better?"**, plus a 1-line note driving the next edit or rule `prune`.
 - **Everyday red-pen diff flywheel**: feed pairs of `(skill draft, your final published edit)` directly into evolution mode — cuts become `Anti-Ego`, sharper rewrites become `Aspirational Delta`.
+- **v2.1 voice-first upstream & anti-fluff checks**: start from 3-minute voice dictations or messy notes so the agent reorganizes structure without smoothing away lived human roughness (putting back any trimmed life or quips), and gate every draft with the **Copy-Paste Fluff Test** (cut any paragraph that still works pasted into someone else's essay) and **Causal Wedge Test** (force `"because / although / so"` between adjacent punchy sentences or `"not A, but B"` pairs to expose fake reasoning).
 
 ## Install
 
